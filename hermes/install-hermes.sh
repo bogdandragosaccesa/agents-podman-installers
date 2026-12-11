@@ -260,6 +260,6 @@ Hermes Agent is installed.
   Password      : $WEB_PASS   (stored in $ENV_FILE)
   CLI           : $CMD_NAME            (e.g. '$CMD_NAME setup' to add a model provider)
   Data          : $DATA
-  Anthropic     : $( [ -n "$CLAUDE_TOKEN" ] && echo "logged in via CLAUDE_CODE_OAUTH_TOKEN" || echo "not configured (re-run with CLAUDE_CODE_OAUTH_TOKEN=<token from 'claude setup-token'>, or run '$CMD_NAME setup')" )
+  Anthropic     : $( grep -q '^CLAUDE_CODE_OAUTH_TOKEN=.' "$ENV_FILE" && echo "CLAUDE_CODE_OAUTH_TOKEN set in $ENV_FILE" || echo "not configured (re-run with CLAUDE_CODE_OAUTH_TOKEN=<token from 'claude setup-token'>, or run '$CMD_NAME setup')" )
   Update        : podman pull $IMAGE && $( [ "$USE_QUADLET" = 1 ] && echo "systemctl --user restart $NAME.service" || echo "re-run this script" )
 EOF
