@@ -311,6 +311,7 @@ EOF
     { journalctl --user -u "$NAME.service" --no-pager -n 30 || true; die "failed to start $NAME.service"; }
 else
   log "systemd user services unavailable; using 'podman run --restart unless-stopped'"
+  echo "note: without systemd the container restarts after a crash but NOT after a reboot unless a boot-time restart is set up (e.g. the podman-restart.service unit on systemd hosts); start it again with: podman start $NAME" >&2
   podman run -d --name "$NAME" --label "$LABEL" --restart unless-stopped \
     "${COMMON[@]}" -e TERM=xterm-256color \
     ${NET:+--network "$NET"} \

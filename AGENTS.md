@@ -90,6 +90,8 @@ Say plainly what you did not verify (for example: no real login, because no cred
 - Files the containers create are owned by the user (`--userns=keep-id`).
 - Service agents bind to `127.0.0.1` only. For remote access, use an SSH tunnel or an HTTPS reverse proxy, not a wider bind.
 - The Hermes and OpenClaw services restart automatically and start at boot (`loginctl enable-linger`).
+  This holds for the systemd (quadlet) path. In the no-systemd `podman run --restart unless-stopped` fallback the container is only restarted after crashes, not after a reboot, and the script prints a note saying so. Tell the user.
+  The four CLI installers have no background service: each command starts a temporary container.
 - Podman 6 may need a per-user `~/.config/containers/storage.conf`; the scripts create it when needed.
 - `~/.local/bin` must be in `PATH` for the host commands; the scripts print a note if it is not.
 - Uninstall steps are in each folder's README. Do not delete a data directory (for example `~/.hermes`, `~/.openclaw`, `~/.*-box`) without asking.

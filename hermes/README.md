@@ -9,7 +9,8 @@ One script that runs the latest stable [Hermes Agent](https://hermes-agent.nousr
 2. Pull `docker.io/nousresearch/hermes-agent:stable` and run it as a rootless container named `hermes`.
    It uses a systemd user service (Podman quadlet) that restarts automatically and starts at boot
    (`loginctl enable-linger`). If systemd user services are unavailable it falls back to
-   `podman run --restart unless-stopped`.
+   `podman run --restart unless-stopped`, which restarts the container after a crash but does **not** start it
+   again after a reboot (start it with `podman start hermes`, or enable `podman-restart.service` if you have systemd).
 3. Turn on the web interface, protected by a generated username and password, bound to `127.0.0.1` only.
 4. Optionally log Hermes in to Anthropic with a `claude setup-token` token.
 5. Create a `hermes` command that runs the Hermes CLI inside the container.

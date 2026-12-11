@@ -9,7 +9,8 @@ container**, with its Control UI, and adds an `openclaw-box` command that talks 
 2. Pull the official image `ghcr.io/openclaw/openclaw:latest` (the newest stable release) and run it as a
    rootless container named `openclaw`. It uses a systemd user service (Podman quadlet) that restarts
    automatically and starts at boot (`loginctl enable-linger`). If systemd user services are unavailable it
-   falls back to `podman run --restart unless-stopped`.
+   falls back to `podman run --restart unless-stopped`, which restarts the container after a crash but does **not**
+   start it again after a reboot (start it with `podman start openclaw`, or enable `podman-restart.service` if you have systemd).
 3. Generate a gateway token (stored mode 600) and run OpenClaw's non-interactive onboarding: local mode,
    token auth, gateway bound inside the container and published on `127.0.0.1` only.
 4. Optionally store an Anthropic or OpenAI API key and select it as the model provider.

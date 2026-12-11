@@ -137,6 +137,8 @@ WEB_USER="$(envval HERMES_DASHBOARD_BASIC_AUTH_USERNAME)"
 WEB_PASS="$(envval HERMES_DASHBOARD_BASIC_AUTH_PASSWORD)"
 
 # keep-id maps your host user to the image's hermes user, so files in $DATA stay yours.
+# The image starts as root and drops to the hermes user itself, so run as root explicitly:
+# newer Podman releases otherwise default to the mapped uid and the image fails to start.
 USERNS="keep-id:uid=$HERMES_UID,gid=$HERMES_UID"
 USE_QUADLET=0
 if systemctl --user show-environment >/dev/null 2>&1 &&
@@ -158,6 +160,7 @@ Wants=network-online.target
 Image=$IMAGE
 ContainerName=$NAME
 UserNS=$USERNS
+User=root
 Volume=$DATA:/opt/data:Z
 EnvironmentFile=$ENV_FILE
 PublishPort=127.0.0.1:$PORT:9120
@@ -177,9 +180,11 @@ EOF
     { journalctl --user -u "$NAME.service" --no-pager -n 30 || true; die "failed to start $NAME.service"; }
 else
   log "systemd user services unavailable; using 'podman run --restart unless-stopped'"
+  echo "note: without systemd the container restarts after a crash but NOT after a reboot unless a boot-time restart is set up (e.g. the podman-restart.service unit on systemd hosts); start it again with: podman start $NAME" >&2
   podman rm -f "$NAME" >/dev/null 2>&1 || true
   podman run -d --name "$NAME" --restart unless-stopped \
     --userns "$USERNS" \
+    --user root \
     -v "$DATA:/opt/data:Z" \
     --env-file "$ENV_FILE" \
     -p "127.0.0.1:$PORT:9120" \
