@@ -6,7 +6,7 @@ runs the agent inside its container. Every agent has its own folder with an inst
 | Agent | Folder | Host command | Runs as |
 | --- | --- | --- | --- |
 | [Hermes Agent](hermes/) | `hermes/` | `hermes` | Long-running service with a web interface |
-| [Claude Code](claude-code/) | `claude-code/` | `claude-box` | Per-invocation container, current directory mounted |
+| [Claude Code](claude-code/) | `claude-code/` | `claude-box` | Per-invocation container with the current directory mounted, or (`CLAUDE_BOX_PERSISTENT=1`) one persistent container |
 | [OpenAI Codex CLI](codex/) | `codex/` | `codex-box` | Per-invocation container, current directory mounted |
 | [GitHub Copilot CLI](github-copilot/) | `github-copilot/` | `copilot-box` | Per-invocation container, current directory mounted |
 | [Google Antigravity CLI](google-antigravity/) | `google-antigravity/` | `agy-box` | Per-invocation container, current directory mounted (CLI only; the desktop App/IDE are not covered) |
