@@ -7,6 +7,10 @@ runs the agent inside its container. Every agent has its own folder with an inst
 | --- | --- | --- | --- |
 | [Hermes Agent](hermes/) | `hermes/` | `hermes` | Long-running service with a web interface |
 | [Claude Code](claude-code/) | `claude-code/` | `claude-box` | Per-invocation container, current directory mounted |
+| [OpenAI Codex CLI](codex/) | `codex/` | `codex-box` | Per-invocation container, current directory mounted |
+| [GitHub Copilot CLI](github-copilot/) | `github-copilot/` | `copilot-box` | Per-invocation container, current directory mounted |
+| [Google Antigravity CLI](google-antigravity/) | `google-antigravity/` | `agy-box` | Per-invocation container, current directory mounted (CLI only; the desktop App/IDE are not covered) |
+| [OpenClaw](openclaw/) | `openclaw/` | `openclaw-box` | Long-running gateway service with a Control UI |
 
 Every installer installs Podman if it is missing, is safe to re-run, and needs no root except for installing Podman.
 
