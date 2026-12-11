@@ -11,6 +11,8 @@ It will:
    bubblewrap helper, for `amd64` or `arm64`, plus `git`, `ripgrep`, `openssh-client`, `curl`, `jq`).
 3. Optionally store an `OPENAI_API_KEY` so no login is needed.
 4. Create the `codex-box` command on the host.
+5. Optionally (`CODEX_BOX_PERSISTENT=1`) keep one container running as a systemd user service, so it stays
+   visible in Podman Desktop. See [Persistent mode](#persistent-mode).
 
 Re-run the script at any time to rebuild the image with the newest Codex release.
 
@@ -61,9 +63,32 @@ The key is stored in `~/.config/codex-box/codex-box.env` (mode 600), passed to t
 into the state directory, because interactive Codex ignores `OPENAI_API_KEY` from the environment.
 `codex-box login status` shows the current login.
 
+## Persistent mode
+
+By default every `codex-box` call starts a temporary container (`podman run --rm`) that disappears when you exit,
+so there is nothing to see in Podman Desktop between sessions. With persistent mode one container stays running and
+`codex-box` runs `podman exec` inside it:
+
+```bash
+CODEX_BOX_PERSISTENT=1 ./install-codex.sh                         # workspace: ~/codex-workspace
+CODEX_BOX_PERSISTENT=1 CODEX_BOX_WORKSPACE=~/projects ./install-codex.sh
+```
+
+- The container runs as a systemd user service (`codex-box.service`, a Podman quadlet), restarts after crashes and
+  starts at boot (`loginctl enable-linger`). Without systemd it falls back to `podman run --restart unless-stopped`,
+  which does **not** survive a reboot (start it with `podman start codex-box`).
+- **Only the workspace directory is mounted** (not whichever directory you are in), at the same path inside the
+  container. Run `codex-box` from inside that directory or any subdirectory; elsewhere it refuses with a message.
+- If the container is stopped, `codex-box` starts it first.
+- Re-running the script keeps the mode and workspace, rebuilds the image, and restarts the container on the new image.
+  Set `CODEX_BOX_PERSISTENT=0` to go back to temporary containers; that removes the service and the container.
+- The script refuses to take over a container or service file it did not create.
+- Changing the API key (`OPENAI_API_KEY`) also needs a re-run, because the container reads it at start.
+- `codex-box login --device-auth` works in persistent mode too; the login is saved in the state directory.
+
 ## What the container can see
 
-- The current directory, mounted read-write at the same path.
+- The current directory, mounted read-write at the same path (persistent mode: the workspace directory instead).
 - `~/.codex-box`, mounted as the container's home: login, `~/.codex/config.toml`, sessions and history. This is
   separate from any `~/.codex` of a host Codex install.
 - `~/.gitconfig`, read-only.
@@ -81,11 +106,19 @@ Codex's checks, not the container's limits.
 | `CODEX_BOX_STATE` | `~/.codex-box` | Persistent container home |
 | `CODEX_BOX_BIN_DIR` | `~/.local/bin` | Where the command is created |
 | `CODEX_BOX_CMD_NAME` | `codex-box` | Command name (default avoids replacing a host `codex`) |
+| `CODEX_BOX_PERSISTENT` | keep existing mode, else `0` | `1`: one long-running container (systemd user service); `0`: temporary container per call |
+| `CODEX_BOX_WORKSPACE` | `~/codex-workspace` | Persistent mode: the one directory mounted into the container |
+| `CODEX_BOX_CONTAINER` | the command name | Persistent mode: container and service name |
 | `OPENAI_API_KEY` | unset | OpenAI API key to store |
 
 ## Uninstall
 
 ```bash
+# Persistent mode only:
+systemctl --user disable --now codex-box.service 2>/dev/null
+rm -f ~/.config/containers/systemd/codex-box.container && systemctl --user daemon-reload
+podman rm -f codex-box 2>/dev/null
+# Always:
 rm -f ~/.local/bin/codex-box ~/.config/codex-box/codex-box.env
 podman rmi localhost/codex:latest
 # Optional, deletes the container's login and history:

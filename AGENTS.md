@@ -13,11 +13,17 @@ Every folder has its own `README.md` with full details; read it before running t
 | Agent | Folder / script | Host command | Optional credential (env var) | Kind |
 | --- | --- | --- | --- | --- |
 | Hermes Agent | `hermes/install-hermes.sh` | `hermes` | `CLAUDE_CODE_OAUTH_TOKEN` | Service + web UI |
-| Claude Code | `claude-code/install-claude-code.sh` | `claude-box` | `CLAUDE_CODE_OAUTH_TOKEN` | CLI, mounts current dir; optional persistent container (`CLAUDE_BOX_PERSISTENT=1`, mounts only `CLAUDE_BOX_WORKSPACE`) |
-| OpenAI Codex CLI | `codex/install-codex.sh` | `codex-box` | `OPENAI_API_KEY` | CLI, mounts current dir |
-| GitHub Copilot CLI | `github-copilot/install-github-copilot.sh` | `copilot-box` | `COPILOT_GITHUB_TOKEN` | CLI, mounts current dir |
-| Google Antigravity CLI | `google-antigravity/install-google-antigravity.sh` | `agy-box` | `GEMINI_API_KEY` | CLI, mounts current dir |
+| Claude Code | `claude-code/install-claude-code.sh` | `claude-box` | `CLAUDE_CODE_OAUTH_TOKEN` | CLI, mounts current dir; optional persistent container (`CLAUDE_BOX_PERSISTENT=1`) |
+| OpenAI Codex CLI | `codex/install-codex.sh` | `codex-box` | `OPENAI_API_KEY` | CLI, mounts current dir; optional persistent container (`CODEX_BOX_PERSISTENT=1`) |
+| GitHub Copilot CLI | `github-copilot/install-github-copilot.sh` | `copilot-box` | `COPILOT_GITHUB_TOKEN` | CLI, mounts current dir; optional persistent container (`COPILOT_BOX_PERSISTENT=1`) |
+| Google Antigravity CLI | `google-antigravity/install-google-antigravity.sh` | `agy-box` | `GEMINI_API_KEY` | CLI, mounts current dir; optional persistent container (`AGY_BOX_PERSISTENT=1`) |
 | OpenClaw | `openclaw/install-openclaw.sh` | `openclaw-box` | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Service + Control UI |
+
+**Persistent mode (the four CLI installers).** By default a CLI agent runs in a temporary container per command, which is
+not visible in Podman Desktop between sessions. `<PREFIX>_PERSISTENT=1` (`CLAUDE_BOX_`, `CODEX_BOX_`, `COPILOT_BOX_`, `AGY_BOX_`)
+instead keeps one container running as a systemd user service and the host command runs `podman exec` in it. Only the directory
+`<PREFIX>_WORKSPACE` (default `~/<agent>-workspace`) is mounted, and the command must be run from inside it. Re-runs keep the mode;
+`<PREFIX>_PERSISTENT=0` switches back. Ask the user which mode they want; do not enable it unprompted.
 
 Every script is also configurable through `*_BOX_*` (or `HERMES_*`) environment variables for the image, state/data
 directory, port, command name and bin directory. They are listed at the top of each script and in each README.
@@ -75,7 +81,7 @@ Do not claim success from the script's last line alone. Check:
 
 | Kind | Verification |
 | --- | --- |
-| CLI agents | `<command> --version` from any project directory (not `$HOME`) prints a version. Without credentials, running the agent should ask for login; that is expected. |
+| CLI agents | `<command> --version` from any project directory (not `$HOME`; in persistent mode, from inside the workspace) prints a version. Without credentials, running the agent should ask for login; that is expected. |
 | Hermes | `systemctl --user is-active hermes.service`, `curl -s -o /dev/null -w '%{http_code}' http://localhost:9120/login` returns `200`, and `hermes --version` works. |
 | OpenClaw | `systemctl --user is-active <container>.service` (or `podman ps`), `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:<port>/readyz` returns `200`, and `openclaw-box --version` works. |
 
@@ -91,8 +97,8 @@ Say plainly what you did not verify (for example: no real login, because no cred
 - Service agents bind to `127.0.0.1` only. For remote access, use an SSH tunnel or an HTTPS reverse proxy, not a wider bind.
 - The Hermes and OpenClaw services restart automatically and start at boot (`loginctl enable-linger`).
   This holds for the systemd (quadlet) path. In the no-systemd `podman run --restart unless-stopped` fallback the container is only restarted after crashes, not after a reboot, and the script prints a note saying so. Tell the user.
-  The four CLI installers have no background service by default: each command starts a temporary container.
-  Claude Code is the exception when installed with `CLAUDE_BOX_PERSISTENT=1`: one container stays running as a systemd user service (visible in Podman Desktop) and only the workspace directory is mounted. Ask the user which mode they want.
+  The four CLI installers have no background service by default: each command starts a temporary container. With `<PREFIX>_PERSISTENT=1`
+  they keep one container running as a systemd user service (visible in Podman Desktop); the no-systemd fallback has the same reboot caveat.
 - Podman 6 may need a per-user `~/.config/containers/storage.conf`; the scripts create it when needed.
 - `~/.local/bin` must be in `PATH` for the host commands; the scripts print a note if it is not.
 - Uninstall steps are in each folder's README. Do not delete a data directory (for example `~/.hermes`, `~/.openclaw`, `~/.*-box`) without asking.

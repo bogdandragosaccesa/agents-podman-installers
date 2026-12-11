@@ -7,10 +7,13 @@ runs the agent inside its container. Every agent has its own folder with an inst
 | --- | --- | --- | --- |
 | [Hermes Agent](hermes/) | `hermes/` | `hermes` | Long-running service with a web interface |
 | [Claude Code](claude-code/) | `claude-code/` | `claude-box` | Per-invocation container with the current directory mounted, or (`CLAUDE_BOX_PERSISTENT=1`) one persistent container |
-| [OpenAI Codex CLI](codex/) | `codex/` | `codex-box` | Per-invocation container, current directory mounted |
-| [GitHub Copilot CLI](github-copilot/) | `github-copilot/` | `copilot-box` | Per-invocation container, current directory mounted |
-| [Google Antigravity CLI](google-antigravity/) | `google-antigravity/` | `agy-box` | Per-invocation container, current directory mounted (CLI only; the desktop App/IDE are not covered) |
+| [OpenAI Codex CLI](codex/) | `codex/` | `codex-box` | Per-invocation container with the current directory mounted, or (`CODEX_BOX_PERSISTENT=1`) one persistent container |
+| [GitHub Copilot CLI](github-copilot/) | `github-copilot/` | `copilot-box` | Per-invocation container with the current directory mounted, or (`COPILOT_BOX_PERSISTENT=1`) one persistent container |
+| [Google Antigravity CLI](google-antigravity/) | `google-antigravity/` | `agy-box` | Per-invocation container with the current directory mounted, or (`AGY_BOX_PERSISTENT=1`) one persistent container (CLI only; the desktop App/IDE are not covered) |
 | [OpenClaw](openclaw/) | `openclaw/` | `openclaw-box` | Long-running gateway service with a Control UI |
+
+The four CLI installers can optionally keep one container running (persistent mode, `*_PERSISTENT=1`) so it stays visible in
+Podman Desktop; see each folder's README.
 
 Every installer installs Podman if it is missing, is safe to re-run, and needs no root except for installing Podman.
 

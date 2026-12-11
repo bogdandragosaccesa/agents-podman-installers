@@ -12,6 +12,8 @@ It will:
    `ripgrep`, `openssh-client`, `curl`, `jq`).
 3. Optionally store a Gemini API key so no Google login is needed.
 4. Create the `agy-box` command on the host.
+5. Optionally (`AGY_BOX_PERSISTENT=1`) keep one container running as a systemd user service, so it stays
+   visible in Podman Desktop. See [Persistent mode](#persistent-mode).
 
 Re-run the script at any time to rebuild the image with the newest release. The CLI's background self-updater
 is inert inside the container (the install directory is read-only for the container user, and the CLI logs
@@ -82,9 +84,32 @@ which the CLI requires for the key to take effect. To go back to account login, 
 `modelProvider` from that settings file (the CLI refuses to start if `modelProvider` is `gemini` but the key
 is missing).
 
+## Persistent mode
+
+By default every `agy-box` call starts a temporary container (`podman run --rm`) that disappears when you exit,
+so there is nothing to see in Podman Desktop between sessions. With persistent mode one container stays running and
+`agy-box` runs `podman exec` inside it:
+
+```bash
+AGY_BOX_PERSISTENT=1 ./install-google-antigravity.sh                       # workspace: ~/agy-workspace
+AGY_BOX_PERSISTENT=1 AGY_BOX_WORKSPACE=~/projects ./install-google-antigravity.sh
+```
+
+- The container runs as a systemd user service (`agy-box.service`, a Podman quadlet), restarts after crashes and
+  starts at boot (`loginctl enable-linger`). Without systemd it falls back to `podman run --restart unless-stopped`,
+  which does **not** survive a reboot (start it with `podman start agy-box`).
+- **Only the workspace directory is mounted** (not whichever directory you are in), at the same path inside the
+  container. Run `agy-box` from inside that directory or any subdirectory; elsewhere it refuses with a message.
+- If the container is stopped, `agy-box` starts it first.
+- Re-running the script keeps the mode and workspace, rebuilds the image, and restarts the container on the new image.
+  Set `AGY_BOX_PERSISTENT=0` to go back to temporary containers; that removes the service and the container.
+- The script refuses to take over a container or service file it did not create.
+- Changing the Gemini API key (`GEMINI_API_KEY`) also needs a re-run, because the container reads it at start.
+- The interactive login works the same through `podman exec -it`: the CLI prints the URL and waits for the pasted code.
+
 ## What the container can see
 
-- The current directory, mounted read-write at the same path.
+- The current directory, mounted read-write at the same path (persistent mode: the workspace directory instead).
 - `~/.agy-box`, mounted as the container's home: login, settings (`~/.gemini/antigravity-cli/`) and
   conversations. This is separate from any `~/.gemini` of a host Antigravity install.
 - `~/.gitconfig`, read-only.
@@ -107,11 +132,19 @@ is missing).
 | `AGY_BOX_STATE` | `~/.agy-box` | Persistent container home |
 | `AGY_BOX_BIN_DIR` | `~/.local/bin` | Where the command is created |
 | `AGY_BOX_CMD_NAME` | `agy-box` | Command name (default avoids replacing a host `agy`) |
+| `AGY_BOX_PERSISTENT` | keep existing mode, else `0` | `1`: one long-running container (systemd user service); `0`: temporary container per call |
+| `AGY_BOX_WORKSPACE` | `~/agy-workspace` | Persistent mode: the one directory mounted into the container |
+| `AGY_BOX_CONTAINER` | the command name | Persistent mode: container and service name |
 | `GEMINI_API_KEY` | unset | Gemini API key, stored and enabled as the model provider |
 
 ## Uninstall
 
 ```bash
+# Persistent mode only:
+systemctl --user disable --now agy-box.service 2>/dev/null
+rm -f ~/.config/containers/systemd/agy-box.container && systemctl --user daemon-reload
+podman rm -f agy-box 2>/dev/null
+# Always:
 rm -f ~/.local/bin/agy-box ~/.config/agy-box/agy-box.env
 podman rmi localhost/google-antigravity:latest
 # Optional, deletes the container's login and conversations:
