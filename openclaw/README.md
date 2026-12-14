@@ -104,6 +104,10 @@ be running.
   `OPENCLAW_BOX_HOST_LOOPBACK=1` to make them available at `169.254.1.2` (use
   `http://169.254.1.2:11434` as the provider URL); that lets the container talk to anything bound to `127.0.0.1`
   on the host.
+- The container's network is based on one host interface. By default the script pins it to the interface of the
+  host's default route (`OPENCLAW_BOX_NET_IFACE=auto`). Left to choose on its own, pasta can pick a bridge with no
+  default route (a multipass or libvirt bridge, for example); the gateway then has no DNS and cannot reach the
+  model provider, and traffic from the host's published ports arrives from that bridge's address.
 
 ## Configuration
 
@@ -119,6 +123,7 @@ Set these environment variables when running the script:
 | `OPENCLAW_BOX_BIN_DIR` | `~/.local/bin` | Where the CLI wrapper is created |
 | `OPENCLAW_BOX_CMD_NAME` | `openclaw-box` | Name of the CLI wrapper (default avoids replacing a host `openclaw`) |
 | `OPENCLAW_BOX_HOST_LOOPBACK` | `0` | `1` lets the container reach host `127.0.0.1` services at `169.254.1.2` |
+| `OPENCLAW_BOX_NET_IFACE` | `auto` | Host interface the container's network (pasta) is based on. `auto` uses the interface of the IPv4 default route, `none` lets pasta choose, any other value names the interface |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | unset | Provider key to store (see above) |
 
 Using different `OPENCLAW_BOX_CONTAINER`, `OPENCLAW_BOX_DATA`, `OPENCLAW_BOX_PORT`, `OPENCLAW_BOX_BRIDGE_PORT` and
