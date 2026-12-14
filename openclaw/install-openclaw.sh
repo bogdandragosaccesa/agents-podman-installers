@@ -20,6 +20,12 @@
 #                             set to 1 to let the container reach services listening on the
 #                             host's 127.0.0.1 (e.g. Ollama) at http://169.254.1.2:<port>
 #                             (default 0)
+#   OPENCLAW_BOX_NET_IFACE    host interface the container's network (pasta) copies its
+#                             addresses and routes from. "auto" (default) uses the interface
+#                             of the host's IPv4 default route; "none" lets pasta choose,
+#                             which can pick a bridge without a default route (for example
+#                             a multipass or libvirt bridge) and leave the gateway without DNS;
+#                             any other value names the interface.
 #   ANTHROPIC_API_KEY / OPENAI_API_KEY
 #                             optional; stored (mode 600) next to the gateway token and passed
 #                             to the container. On the first install the key also selects the
@@ -34,6 +40,7 @@ BRIDGE_PORT="${OPENCLAW_BOX_BRIDGE_PORT:-18790}"
 BIN_DIR="${OPENCLAW_BOX_BIN_DIR:-$HOME/.local/bin}"
 CMD_NAME="${OPENCLAW_BOX_CMD_NAME:-openclaw-box}"
 HOST_LOOPBACK="${OPENCLAW_BOX_HOST_LOOPBACK:-0}"
+NET_IFACE="${OPENCLAW_BOX_NET_IFACE:-auto}"
 ANTHROPIC_KEY="${ANTHROPIC_API_KEY:-}"
 OPENAI_KEY="${OPENAI_API_KEY:-}"
 
@@ -264,8 +271,23 @@ fi
 # --------------------------------------------------------------------------
 # 5. Start the gateway
 # --------------------------------------------------------------------------
+PASTA_OPTS=()
+[ "$HOST_LOOPBACK" = 1 ] && PASTA_OPTS+=(--map-host-loopback 169.254.1.2)
+if [ "$NET_IFACE" = auto ]; then
+  NET_IFACE="$(ip -4 route show default 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')"
+  [ -n "$NET_IFACE" ] || echo "note: no IPv4 default route found; letting pasta choose the interface" >&2
+elif [ "$NET_IFACE" = none ]; then
+  NET_IFACE=""
+fi
+if [ -n "$NET_IFACE" ]; then
+  [ -e "/sys/class/net/$NET_IFACE" ] || die "network interface '$NET_IFACE' not found (OPENCLAW_BOX_NET_IFACE)"
+  PASTA_OPTS+=(--interface "$NET_IFACE")
+  log "Container network: pasta on $NET_IFACE"
+fi
 NET=""
-[ "$HOST_LOOPBACK" = 1 ] && NET="pasta:--map-host-loopback,169.254.1.2"
+if [ "${#PASTA_OPTS[@]}" -gt 0 ]; then
+  NET="pasta:$(IFS=,; echo "${PASTA_OPTS[*]}")"
+fi
 
 if [ "$USE_QUADLET" = 1 ]; then
   log "Creating systemd user service ($QUADLET_FILE)"
